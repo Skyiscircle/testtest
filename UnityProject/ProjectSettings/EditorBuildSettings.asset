@@ -9,7 +9,7 @@ EditorBuildSettings:
     path: Assets/Scenes/MainMenu.unity
     guid: 4b3845f44fbe255408fb716f54cc89ea
   - enabled: 1
-    path: Assets/Scenes/NotePadWhiteBoard.unity
-    guid: 65f9218bfc8cadb4bbf6ad126db93787
+    path: Assets/Scenes/DefaultBoard.unity
+    guid: 6870869f6f1e4834b98e24aa81bea42c
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
