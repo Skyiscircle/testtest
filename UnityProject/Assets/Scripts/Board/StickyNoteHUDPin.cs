@@ -1,7 +1,9 @@
 using UnityEngine;
+using TMPro;
 
 public class StickyNoteHUDPin : MonoBehaviour
 {
+    public GameObject hudPanel;
     public StickyNoteHUD hud;
     public StickyNoteBoard board;
     public Camera boardCamera;
@@ -9,34 +11,25 @@ public class StickyNoteHUDPin : MonoBehaviour
     public void PinNote()
     {
         if (hud == null || board == null || boardCamera == null)
-        {
-            Debug.LogWarning("HUD, Board, or Board Camera is missing.");
             return;
-        }
 
         if (string.IsNullOrWhiteSpace(hud.CurrentText))
-        {
-            Debug.Log("Cannot pin an empty note.");
             return;
-        }
 
-        // Get the center of the HUD note in screen coordinates.
         Vector2 screenPosition =
             RectTransformUtility.WorldToScreenPoint(
                 null,
                 hud.noteEditor.position
             );
 
-        // Convert the screen position into board-local coordinates.
         if (!board.TryGetBoardPosition(
             screenPosition,
             out Vector2 boardPosition))
         {
-            Debug.Log("The note is not positioned over the board.");
+            Debug.Log("Note is outside the board.");
             return;
         }
 
-        // Convert HUD dimensions into board world dimensions.
         Canvas canvas = hud.GetComponentInParent<Canvas>();
 
         float worldUnitsPerPixel =
@@ -49,14 +42,34 @@ public class StickyNoteHUDPin : MonoBehaviour
         Vector2 worldSize =
             screenSize * worldUnitsPerPixel;
 
-        // Create an independent board note.
-        board.PlaceNote(
+        StickyNoteData data = new StickyNoteData(
             hud.CurrentText,
             hud.CurrentColor,
             boardPosition,
             worldSize
         );
 
-        hud.ResetNote();
+        // Transfer the HUD's current text formatting.
+        TMP_Text hudText = hud.noteInput.textComponent;
+
+        data.fontSize = hudText.fontSize;
+        data.textColor = hudText.color;
+        data.alignment = hudText.alignment;
+
+        StickyNoteView placedNote = board.PlaceNote(data);
+
+        if (placedNote != null)
+        {
+            hud.ResetNote();
+
+            if (hudPanel != null)
+            {
+                hudPanel.SetActive(false);
+            }
+        }
+        else
+        {
+            Debug.LogWarning("Note placement failed. HUD will remain open.");
+        }
     }
 }

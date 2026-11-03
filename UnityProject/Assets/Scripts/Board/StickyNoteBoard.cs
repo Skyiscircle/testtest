@@ -68,41 +68,29 @@ public class StickyNoteBoard : MonoBehaviour
         return null;
     }
 
-    public StickyNoteView PlaceNote(
-        string text,
-        Color color,
-        Vector2 localPosition,
-        Vector2 size)
-    {
-        localPosition = SnapToGrid(localPosition);
-
-        BoardSectionData section = GetSectionAt(localPosition);
-
-        string sectionId = section != null
-            ? section.sectionId
-            : "";
-
-        string label = section != null
-            ? section.label
-            : "";
-
-        StickyNoteData data = new StickyNoteData(
-            text,
-            color,
-            localPosition,
-            size,
-            sectionId
-        );
-
-        Vector3 worldPosition = transform.TransformPoint(
-            new Vector3(localPosition.x, localPosition.y, -0.1f)
-        );
-
+public StickyNoteView PlaceNote(StickyNoteData data)
+{
     if (notePrefab == null)
     {
-        Debug.LogError("Sticky Note Prefab is not assigned!");
+        Debug.LogError("Sticky note prefab is not assigned!");
         return null;
     }
+
+    if (data == null)
+    {
+        Debug.LogError("Sticky note data is null!");
+        return null;
+    }
+
+    data.boardPosition = SnapToGrid(data.boardPosition);
+
+    Vector3 worldPosition = transform.TransformPoint(
+        new Vector3(
+            data.boardPosition.x,
+            data.boardPosition.y,
+            noteZOffset
+        )
+    );
 
     GameObject noteObject = Instantiate(
         notePrefab,
@@ -111,16 +99,20 @@ public class StickyNoteBoard : MonoBehaviour
         notesParent
     );
 
-    StickyNoteView note = noteObject.GetComponent<StickyNoteView>();
+    StickyNoteView note =
+        noteObject.GetComponent<StickyNoteView>();
 
     if (note == null)
     {
-        Debug.LogError("The assigned prefab does not have a StickyNoteView component!");
+        Debug.LogError(
+            "The sticky note prefab is missing StickyNoteView!"
+        );
+
         Destroy(noteObject);
         return null;
     }
 
-    note.SetData(data, label);
+    note.SetData(data);
 
     return note;
     }
