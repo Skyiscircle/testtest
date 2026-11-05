@@ -3,7 +3,7 @@ using UnityEngine.SceneManagement;
 
 public class BoardMenu : MonoBehaviour
 {
-    public void CreateBoard()
+    public void ExitToMenu()
     {
         SceneManager.LoadSceneAsync(0);
     }
