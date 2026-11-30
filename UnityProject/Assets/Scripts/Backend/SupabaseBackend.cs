@@ -19,6 +19,9 @@ public class SupabaseBackend : MonoBehaviour
 
     private string accessToken;
 
+    /// <summary>Auth user ID of the signed-in account, or null when signed out.</summary>
+    public string UserId { get; private set; }
+
     [Serializable]
     public class BoardRecord
     {
@@ -64,9 +67,16 @@ public class SupabaseBackend : MonoBehaviour
     }
 
     [Serializable]
+    private class AuthUser
+    {
+        public string id;
+    }
+
+    [Serializable]
     private class AuthSession
     {
         public string access_token;
+        public AuthUser user;
         public string error;
         public string msg;
         public string message;
@@ -97,6 +107,20 @@ public class SupabaseBackend : MonoBehaviour
     public void SignOut()
     {
         accessToken = null;
+        UserId = null;
+    }
+
+    /// <summary>Calls a Postgres function exposed through PostgREST (POST /rest/v1/rpc/{functionName}).</summary>
+    public void CallRpc(string functionName, string jsonBody, Action<bool, string> callback)
+    {
+        Send("POST", "/rest/v1/rpc/" + functionName, string.IsNullOrEmpty(jsonBody) ? "{}" : jsonBody, null,
+            callback);
+    }
+
+    /// <summary>Runs a GET against a PostgREST path and query, for example "/rest/v1/table?select=*".</summary>
+    public void Query(string pathAndQuery, Action<bool, string> callback)
+    {
+        Send("GET", pathAndQuery, null, null, callback);
     }
 
     public bool IsSignedIn { get { return !string.IsNullOrEmpty(accessToken); } }
@@ -173,6 +197,7 @@ public class SupabaseBackend : MonoBehaviour
             if (session != null && !string.IsNullOrEmpty(session.access_token))
             {
                 accessToken = session.access_token;
+                UserId = session.user != null ? session.user.id : null;
                 callback?.Invoke(true, "Signed in.");
             }
             else
