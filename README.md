@@ -26,8 +26,23 @@ The Unity project uses Supabase Auth and the PostgREST API to authenticate users
 
 The current SQL policies are owner-only. This connects users to their own saved boards; it does **not** yet provide cross-user sharing or live multiplayer/realtime updates. Those require board membership/share policies and a realtime transport in addition to this persistence flow.
 
+### Online sessions (lobbies)
+
+Migration [`supabase/migrations/20261130090000_online_sessions.sql`](supabase/migrations/20261130090000_online_sessions.sql) adds `game_sessions` and `session_players`. Apply it after the initial schema.
+
+- A signed-in player creates a session with a 6-character join code, and other players join with that code. Sessions hold up to `max_players` (2–16) and move `waiting` → `in_progress` → `closed`.
+- Clients can only read sessions they belong to (RLS). All changes go through RPCs (`create_session`, `join_session`, `set_ready`, `start_session`, `leave_session`), so players cannot edit sessions or other players directly. If the host leaves, the session is closed for everyone.
+
+Add `SupabaseSessionService` next to `SupabaseBackend` in the Inspector and assign the backend. Then call:
+
+- `CreateSession(name, maxPlayers, displayName, callback)` → the callback receives the session, including `join_code` to share.
+- `JoinSession(code, displayName, callback)`, `SetReady(bool, callback)`, `StartSession(callback)` (host only), and `LeaveSession(callback)`.
+- Subscribe to `StateChanged(session, players)` and `Error(message)`. The service polls the session and its players every `Poll Interval Seconds` (default 1.5), so UI should listen to the event rather than query the tables itself.
+
+Polling keeps the first version simple. For lower latency, replace the poll loop with Supabase Realtime.
+
 ### Unity API
 
-`SupabaseBackend` exposes coroutine-backed callbacks for `SignUp`, `SignIn`, `SignOut`, `CreateBoard`, `LoadBoards`, `SaveNote`, `LoadNotes`, and `DeleteNote`. Board and note operations require an authenticated session. `SaveNote` inserts or updates by note UUID; `LoadNotes` is scoped to a board ID. Network and PostgREST errors are returned through each callback.
+`SupabaseBackend` exposes coroutine-backed callbacks for `SignUp`, `SignIn`, `SignOut`, `CreateBoard`, `LoadBoards`, `SaveNote`, `LoadNotes`, and `DeleteNote`. Board and note operations require an authenticated session. `SaveNote` inserts or updates by note UUID; `LoadNotes` is scoped to a board ID. Network and PostgREST errors are returned through each callback. `UserId` holds the signed-in user's ID, and `CallRpc` / `Query` send authenticated RPC and GET requests for features such as online sessions.
 
 The `SupabaseWhiteboardConnector` provides menu-facing auth, board-list, create, and connect actions, plus note conversion helpers for the existing `StickyNoteData` model. Users sign in again after restarting the app because the access token is kept in memory.
